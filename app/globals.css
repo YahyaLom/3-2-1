@@ -1,0 +1,223 @@
+@import "tailwindcss";
+
+/*
+  Bu ekran odanın ortasında durup 3 metreden okunacak.
+  Tema koyu ve tek yönlüdür (açık tema yok) — gece maçı hissi, göz yormaz,
+  projeksiyon/TV'de kontrastı yüksek.
+*/
+:root {
+  --bg: #070b0a;
+  --bg-elev: #0e1614;
+  --surface: #141f1b;
+  --surface-hi: #1c2a25;
+
+  --fg: #f1f6f4;
+  --muted: #8aa39a;
+  --border: #22322c;
+
+  --pitch: #2ee06a; /* saha yeşili — birincil aksan */
+  --pitch-dim: #17a049;
+  --pitch-glow: #2ee06a2e;
+
+  --evet: #2ee06a;
+  --hayir: #f4574f;
+  --belirsiz: #f5a524;
+
+  --radius: 0.875rem;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-bg-elev: var(--bg-elev);
+  --color-surface: var(--surface);
+  --color-surface-hi: var(--surface-hi);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-pitch: var(--pitch);
+  --color-pitch-dim: var(--pitch-dim);
+  --color-evet: var(--evet);
+  --color-hayir: var(--hayir);
+  --color-belirsiz: var(--belirsiz);
+
+  --font-sans: var(--font-inter);
+  --font-display: var(--font-anton);
+
+  --radius-md: calc(var(--radius) - 4px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 6px);
+}
+
+* {
+  border-color: var(--border);
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-inter), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  /* Saha çizgisi hissi veren çok hafif bir doku */
+  background-image: radial-gradient(
+    ellipse 90% 60% at 50% -10%,
+    #0f2019 0%,
+    transparent 70%
+  );
+  background-attachment: fixed;
+}
+
+/* Oyun ekranında yanlışlıkla metin seçilmesi can sıkıcı */
+.no-select {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ---------- Animasyonlar (kütüphane yok, saf CSS) ---------- */
+
+/*
+  Rakamın "yere inişi" bilerek çok erken (≈13% × 450ms ≈ 60ms).
+  Daha yavaş bir iniş, bip sesiyle görsel darbe arasında yarım saniyeye varan
+  algısal kayma yaratıyordu.
+*/
+@keyframes tb-count-in {
+  0% {
+    opacity: 0;
+    transform: scale(1.9);
+  }
+  13% {
+    opacity: 1;
+    transform: scale(0.94);
+  }
+  30% {
+    transform: scale(1.03);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes tb-slide-left {
+  from {
+    opacity: 0;
+    transform: translateX(-2.5rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes tb-slide-right {
+  from {
+    opacity: 0;
+    transform: translateX(2.5rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes tb-rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes tb-pulse-ring {
+  0% {
+    box-shadow: 0 0 0 0 var(--pitch-glow);
+  }
+  70% {
+    box-shadow: 0 0 0 1.75rem transparent;
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+@keyframes tb-shimmer {
+  0% {
+    background-position: -400px 0;
+  }
+  100% {
+    background-position: 400px 0;
+  }
+}
+
+.animate-count-in {
+  animation: tb-count-in 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.animate-slide-left {
+  animation: tb-slide-left 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.animate-slide-right {
+  animation: tb-slide-right 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.animate-rise {
+  animation: tb-rise 0.35s ease-out both;
+}
+.animate-pulse-ring {
+  animation: tb-pulse-ring 1.6s ease-out infinite;
+}
+
+.shimmer {
+  background: linear-gradient(
+    90deg,
+    var(--surface) 0%,
+    var(--surface-hi) 50%,
+    var(--surface) 100%
+  );
+  background-size: 400px 100%;
+  animation: tb-shimmer 1.4s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ---------- Kaydırma çubuğu ---------- */
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--surface-hi);
+  border-radius: 99px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #2b3d36;
+}
+
+/*
+  Google grounding şartları, arama önerisi çiplerinin gösterilmesini zorunlu kılıyor.
+  Gelen HTML'in kendi stilleri var; koyu temaya oturması için sarmalıyoruz.
+*/
+.google-suggestions {
+  overflow-x: auto;
+}
+.google-suggestions > * {
+  filter: invert(1) hue-rotate(180deg);
+}
