@@ -63,6 +63,16 @@ export function useAudioRecorder(
   const recorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /**
+   * Hâlâ kayıtta mıyız? `getUserMedia` bir söz döndürüyor ve mobilde yüz
+   * milisaniyeler sürebiliyor; kısa bir dokunuşta parmak, izin çözülmeden
+   * kalkıyor. Bu bayrak olmadan `stop()` henüz var olmayan bir kaydediciye
+   * bakıp hiçbir şey yapmıyor, kayıt da 15 saniyelik üst sınıra kadar
+   * sürüyordu.
+   */
+  const wantsRecordRef = useRef(false);
+  /** Bileşen söküldü — biten kayıt gönderilmeden atılır. */
+  const discardRef = useRef(false);
 
   // "En güncel callback" kalıbı — ref'e render sırasında değil, efektte yazılır.
   const captureRef = useRef(onCapture);
@@ -80,6 +90,7 @@ export function useAudioRecorder(
   }, []);
 
   const stop = useCallback(() => {
+    wantsRecordRef.current = false;
     if (recorderRef.current?.state === "recording") {
       recorderRef.current.stop();
     }
@@ -93,11 +104,21 @@ export function useAudioRecorder(
       return;
     }
 
+    wantsRecordRef.current = true;
+
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         // Gemini sesi 16 kbps mono'ya indiriyor; yüksek bit hızı boşa gider.
         audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true },
       });
+
+      // İzin gelene kadar parmak kalkmışsa hiç başlatma — yoksa mikrofon
+      // göstergesi düğme bırakıldıktan sonra da yanık kalıyor.
+      if (!wantsRecordRef.current) {
+        stream.getTracks().forEach((t) => t.stop());
+        setRecording(false);
+        return;
+      }
 
       const mimeType = pickMimeType();
       const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
@@ -108,6 +129,12 @@ export function useAudioRecorder(
       };
 
       recorder.onstop = async () => {
+        // Tur bitip bileşen söküldüyse kaydı gönderme: geçmiş bir turun sesi
+        // yeni turun denemesi olarak listeye düşerdi.
+        if (discardRef.current) {
+          cleanup();
+          return;
+        }
         setProcessing(true);
         try {
           const blob = new Blob(chunksRef.current, {
@@ -135,7 +162,11 @@ export function useAudioRecorder(
 
       // Kullanıcı parmağını kaldırmayı unutursa kayıt sonsuza kadar sürmesin.
       timerRef.current = setTimeout(() => stop(), MAX_MS);
+
+      // `recorder.start()` ile buranın arasında da bırakılmış olabilir.
+      if (!wantsRecordRef.current) stop();
     } catch (e) {
+      wantsRecordRef.current = false;
       cleanup();
       setRecording(false);
       const name = (e as DOMException)?.name;
@@ -149,7 +180,27 @@ export function useAudioRecorder(
     }
   }, [cleanup, stop]);
 
-  useEffect(() => cleanup, [cleanup]);
+  useEffect(() => {
+    // Kurulumda sıfırlanıyor: React geliştirme modunda efektler sök–kur
+    // yaptığında ref'ler AYNI kalıyor, bayrak takılı kalsa kayıt dev'de hiç
+    // gönderilmezdi.
+    discardRef.current = false;
+
+    return () => {
+      wantsRecordRef.current = false;
+      discardRef.current = true;
+      // Süren kaydı da durdur: yalnızca izleri kapatmak MediaRecorder'ı açık
+      // bırakıyor ve mikrofon turlar arasında elde kalıyordu.
+      if (recorderRef.current?.state === "recording") {
+        try {
+          recorderRef.current.stop();
+        } catch {
+          // Zaten kapanmışsa istisna atar; önemsiz.
+        }
+      }
+      cleanup();
+    };
+  }, [cleanup]);
 
   return { isSupported, recording, processing, error, start, stop };
 }

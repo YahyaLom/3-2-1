@@ -36,7 +36,11 @@ export function defaultSettings(): AppSettings {
     modelsKeyRef: "",
     modelPinned: false,
     setupDone: false,
-    webSearch: "auto",
+    // Standart olarak KAPALI. Grounding'in modelden ayrı ve dar bir kotası var
+    // (ücretsiz katmanda günde 500); açık gelmesi, oyunun ilk oturumunda kotayı
+    // sessizce yakıyordu. Açan kullanıcı Ayarlar'dan bir dokunuşla açıyor,
+    // kapalıyken de her karara `WARN_SEARCH_OFF` uyarısı iliştiriliyor.
+    webSearch: "off",
     game: { ...DEFAULT_GAME_SETTINGS },
     playerNames: ["Takım 1", "Takım 2"],
   };
@@ -68,7 +72,8 @@ export function loadSettings(): AppSettings {
       modelsKeyRef: typeof parsed.modelsKeyRef === "string" ? parsed.modelsKeyRef : "",
       modelPinned: parsed.modelPinned === true,
       setupDone: parsed.setupDone === true,
-      webSearch: parsed.webSearch === "off" ? "off" : "auto",
+      // Saklanmış tercih korunur; hiç seçim yoksa varsayılan olan "off"a düşer.
+      webSearch: parsed.webSearch === "auto" ? "auto" : "off",
       game: { ...base.game, ...(parsed.game ?? {}) },
       playerNames:
         Array.isArray(parsed.playerNames) && parsed.playerNames.length >= 2

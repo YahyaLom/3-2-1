@@ -64,7 +64,9 @@ export const DEFAULT_GAME_SETTINGS: GameSettings = {
   mode: "mixed",
   roundSeconds: 60,
   citizenshipCounts: false,
-  quickPlay: false,
+  // Oyun ilk açıldığında hızlı mod: takım kurmadan, skor tutmadan doğrudan
+  // eşleşmeye başlanır. Klasik oyun ayarlardan bir dokunuşla açılıyor.
+  quickPlay: true,
   autoListen: false,
 };
 

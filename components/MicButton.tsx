@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { Button, Input, Spinner } from "@/components/ui";
 import { useAudioRecorder, type AudioCapture } from "@/lib/speech/useAudioRecorder";
 import { useSpeechRecognition, type SpeechCapture } from "@/lib/speech/useSpeechRecognition";
@@ -47,12 +47,17 @@ export function MicButton({
   );
   const recorder = useAudioRecorder(onAudio);
 
-  // Tarayıcı dikte edemiyorsa doğrudan ses kaydına düşüyoruz.
-  const useRecorder = !speech.isSupported;
+  // Tarayıcı dikte edemiyorsa — ya da nesne var ama kurulamıyorsa (iPhone
+  // Safari'de `webkitSpeechRecognition` var, çoğu zaman açılmıyor) — doğrudan
+  // ses kaydına düşüyoruz. `unusable` olmadan o cihazlarda çıkış yolu yoktu.
+  const speechUsable = speech.isSupported && !speech.unusable;
+  const useRecorder = !speechUsable;
   const active = useRecorder ? recorder.recording : speech.listening;
   const processing = recorder.processing;
   const micError = speech.error || recorder.error;
-  const micAvailable = speech.isSupported || recorder.isSupported;
+  // Dikte kurulamıyor VE ses kaydı da yoksa mikrofon düğmesini hiç gösterme;
+  // `speech.isSupported`'a bakmak iPhone'da çalışmayan bir düğme bırakıyordu.
+  const micAvailable = speechUsable || recorder.isSupported;
 
   // Sürekli modda tur başlar başlamaz mikrofonu aç. "Oyunu başlat"a basılmış
   // olduğu için sayfada kullanıcı etkileşimi zaten var; tarayıcı engellemiyor.
@@ -64,7 +69,7 @@ export function MicButton({
   }, [speech.start, speech.stop]);
 
   useEffect(() => {
-    if (!continuous || !autoStart || !speech.isSupported || disabled) return;
+    if (!continuous || !autoStart || !speechUsable || disabled) return;
 
     // Kısa gecikme iki işe yarıyor: React geliştirme modunda efektler iki kez
     // bağlandığı için ilk zamanlayıcı hiç ateşlenmeden iptal oluyor (yoksa
@@ -76,10 +81,18 @@ export function MicButton({
       clearTimeout(timer);
       stopRef.current();
     };
-  }, [continuous, autoStart, speech.isSupported, disabled, restartKey]);
+  }, [continuous, autoStart, speechUsable, disabled, restartKey]);
 
-  const press = () => {
+  const press = (e: ReactPointerEvent<HTMLButtonElement>) => {
     if (disabled || processing) return;
+    // Parmak düğmeden birkaç piksel kayınca olaylar yine buraya gelsin.
+    // Yakalama olmadan mobilde en ufak kayma `pointerleave` üretip kaydı
+    // yarıda kesiyordu.
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // Yakalama desteklenmiyorsa da akış bozulmasın.
+    }
     if (useRecorder) void recorder.start();
     else speech.start();
   };
@@ -96,18 +109,21 @@ export function MicButton({
     onText(value, []);
   };
 
+  // `onPointerLeave` bilerek YOK: işi `setPointerCapture` yapıyor. Yakalama
+  // kaybedilirse (sistem araya girdi, ekran döndü) `lostpointercapture` bırakma
+  // ile aynı anlama geliyor.
   const pushHandlers = {
     onPointerDown: press,
     onPointerUp: release,
-    onPointerLeave: release,
     onPointerCancel: release,
+    onLostPointerCapture: release,
   };
 
   return (
     <div className="w-full space-y-3">
       {micAvailable && (
         <div className="flex flex-col items-center gap-2">
-          {continuous && speech.isSupported ? (
+          {continuous && speechUsable ? (
             <button
               type="button"
               disabled={disabled}

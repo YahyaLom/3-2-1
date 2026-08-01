@@ -203,11 +203,13 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
               ]}
             />
             <p className="mt-2 text-xs leading-relaxed text-muted">
-              Google aramasının <strong className="text-fg">modelden ayrı</strong>{" "}
-              bir günlük kotası var ve bazı projelerde hiç açık değildir. Arama
-              yapılamazsa oyun durmaz: model yine cevaplar, sonuç yalnızca
-              &quot;doğrulanmadı&quot; diye işaretlenir. Sürekli kota hatası
-              alıyorsanız burayı kapatmayı deneyin.
+              Standart olarak <strong className="text-fg">kapalı</strong>: Google
+              aramasının modelden ayrı ve dar bir günlük kotası var, bazı
+              projelerde de hiç açık değil. Kapalıyken model kendi bilgisiyle
+              cevaplıyor — son transferlerde yanılabiliyor, o yüzden her karara
+              &quot;doğrulanmadı&quot; uyarısı iliştiriliyor. Kararların
+              kaynaklarıyla gelmesini istiyorsanız açın; arama yapılamazsa oyun
+              yine durmaz.
             </p>
           </div>
 
