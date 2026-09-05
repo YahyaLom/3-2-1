@@ -1,0 +1,14 @@
+# takimbilme.yahyahaliloglu.com.tr
+# Gemini anahtari sunucuda tutulmaz; kullanicinin tarayicisinda saklanir (BYOK).
+
+services:
+  takimbilme:
+    build: .
+    restart: unless-stopped
+    expose:
+      - "3000"
+    environment:
+      - SERVICE_FQDN_TAKIMBILME_3000
+      - NODE_ENV=production
+      - TZ=Europe/Istanbul
+
